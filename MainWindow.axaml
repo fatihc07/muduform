@@ -1,0 +1,133 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="EksiSozlukApp.MainWindow"
+        Title="EkşiSözlük - Dark Dashboard"
+        Width="1180" Height="740"
+        MinWidth="960" MinHeight="620"
+        Background="#141332"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid RowDefinitions="70,*" ColumnDefinitions="220,*,280" Margin="16">
+
+    <!-- ÜST BAR (Header) -->
+    <Grid Grid.Row="0" Grid.ColumnSpan="3" ColumnDefinitions="220,*,Auto,240" Margin="0,0,0,12">
+      <!-- Logo & Uygulama Adı -->
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <Border Width="36" Height="36" CornerRadius="10" Background="#5243F2">
+          <TextBlock Text="e" FontSize="20" FontWeight="Bold" Foreground="White"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <TextBlock Text="ekşiSözlük" FontSize="18" FontWeight="Bold" Foreground="White"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+
+      <!-- Aktif Sayfa Başlığı -->
+      <TextBlock Grid.Column="1" Text="Gündem &amp; Entryler" FontSize="18" FontWeight="SemiBold"
+                 Foreground="White" VerticalAlignment="Center" Margin="16,0,0,0" />
+
+      <!-- Aktif Kullanıcı ve Rozet (Admin / Yazar) -->
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,16,0">
+        <Border x:Name="UserBadgeBorder" CornerRadius="8" Padding="10,4" Background="#5243F2">
+          <TextBlock x:Name="UserBadgeText" Text="ADMIN" FontSize="11" FontWeight="Bold" Foreground="White" />
+        </Border>
+        <TextBlock x:Name="ActiveUserText" Text="admin_can" FontSize="14" FontWeight="SemiBold"
+                   Foreground="White" VerticalAlignment="Center" />
+      </StackPanel>
+
+      <!-- Arama Kutusu -->
+      <TextBox Grid.Column="3" x:Name="SearchBox" Watermark="Başlık ara..."
+               VerticalAlignment="Center" TextChanged="SearchBox_TextChanged" />
+    </Grid>
+
+    <!-- SOL MENÜ (Sidebar) -->
+    <Grid Grid.Row="1" Grid.Column="0" RowDefinitions="*,Auto" Margin="0,0,16,0">
+      <StackPanel Spacing="6">
+        <Button Classes="nav" Content="📋  Gündem" Click="NavAgenda_Click" />
+        <Button Classes="nav" Content="➕  Yeni Başlık Aç" Click="NavNewTopic_Click" />
+        <Button Classes="nav" Content="🔄  Rol Değiştir (Admin/Yazar)" Click="NavSwitchRole_Click" />
+      </StackPanel>
+
+      <!-- Sol Alt Bilgi Kartı (Referans tasarımdaki alt kart) -->
+      <Border Grid.Row="1" Background="#1D1C42" CornerRadius="16" Padding="16" Margin="0,12,0,0">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Sözlük Kuralları" FontSize="14" FontWeight="Bold" Foreground="White" />
+          <TextBlock Text="Admin rozeti entry silebilir. Yazar rozeti yalnızca entry ekler ve şükela verir."
+                     FontSize="12" Foreground="#A0A0C0" TextWrapping="Wrap" />
+          <Button Classes="primary" Content="Rolü Değiştir" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" Click="NavSwitchRole_Click" Margin="0,6,0,0" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- ORTA ANA ALAN (Başlık Detayı, Entryler ve Yeni Entry Formu) -->
+    <Border Grid.Row="1" Grid.Column="1" Background="#1D1C42" CornerRadius="18" Padding="20">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <!-- Seçili Başlık -->
+        <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,14">
+          <TextBlock x:Name="SelectedTopicTitle" Text="bir başlık seçin" FontSize="22"
+                     FontWeight="Bold" Foreground="White" />
+          <TextBlock x:Name="SelectedTopicMeta" Text="0 entry" FontSize="12" Foreground="#A0A0C0" />
+        </StackPanel>
+
+        <!-- Entry Listesi -->
+        <ScrollViewer Grid.Row="1" Margin="0,0,0,14">
+          <StackPanel x:Name="EntriesPanel" Spacing="12" />
+        </ScrollViewer>
+
+        <!-- Yeni Başlık / Entry Yazma Alanı -->
+        <Border Grid.Row="2" Background="#252452" CornerRadius="14" Padding="14">
+          <StackPanel Spacing="10">
+            <TextBox x:Name="NewTopicBox" Watermark="Yeni başlık adı (isteğe bağlı)..." IsVisible="False" />
+            <TextBox x:Name="EntryInputBox" Watermark="bu başlık hakkında ne düşünüyorsun?"
+                     AcceptsReturn="True" Height="72" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock x:Name="StatusLabel" Text="" FontSize="12" Foreground="#4AD991"
+                         VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="primary" Content="Entry Gönder" Click="SubmitEntry_Click" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <!-- SAĞ PANEL (İstatistikler & Başlıklar) -->
+    <Grid Grid.Row="1" Grid.Column="2" RowDefinitions="Auto,*" Margin="16,0,0,0">
+      <!-- İstatistik Kartları -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,*" Margin="0,0,0,14">
+        <Border Grid.Column="0" Background="#1D1C42" CornerRadius="14" Padding="14" Margin="0,0,6,0">
+          <StackPanel Spacing="4">
+            <Border Width="28" Height="28" CornerRadius="8" Background="#4AD991" HorizontalAlignment="Left">
+              <TextBlock Text="#" FontWeight="Bold" Foreground="#141332"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Başlıklar" FontSize="12" Foreground="#A0A0C0" Margin="0,4,0,0" />
+            <TextBlock x:Name="StatTopicsText" Text="0" FontSize="18" FontWeight="Bold" Foreground="White" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Background="#1D1C42" CornerRadius="14" Padding="14" Margin="6,0,0,0">
+          <StackPanel Spacing="4">
+            <Border Width="28" Height="28" CornerRadius="8" Background="#5243F2" HorizontalAlignment="Left">
+              <TextBlock Text="✎" FontWeight="Bold" Foreground="White"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Entryler" FontSize="12" Foreground="#A0A0C0" Margin="0,4,0,0" />
+            <TextBlock x:Name="StatEntriesText" Text="0" FontSize="18" FontWeight="Bold" Foreground="White" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Popüler Başlıklar Listesi -->
+      <Border Grid.Row="1" Background="#1D1C42" CornerRadius="18" Padding="16">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Grid.Row="0" Text="Gündemdeki Başlıklar" FontSize="15" FontWeight="Bold"
+                     Foreground="White" Margin="0,0,0,12" />
+          <ScrollViewer Grid.Row="1">
+            <StackPanel x:Name="TopicsPanel" Spacing="8" />
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+
+  </Grid>
+</Window>

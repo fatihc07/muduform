@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
@@ -27,16 +28,45 @@ public partial class MainWindow : Window
         InitializeComponent();
         UpdateUserHeader();
         LoadTopics();
-        Opened += async (_, _) => await ShowAdminWelcomeIfNeeded();
+        Opened += async (_, _) => await ShowRoleWelcomeAsync();
     }
 
-    // Admin girişinde hoşgeldin modalını açar ve 2.5 saniye sonra otomatik kapatır
-    private async Task ShowAdminWelcomeIfNeeded()
+    // Admin girişinde hoşgeldin modalı açar, standart kullanıcı girişinde hoşgeldin sesi çalar
+    private async Task ShowRoleWelcomeAsync()
     {
-        if (!_currentUser.IsAdmin) return;
-        AdminWelcomeModal.IsVisible = true;
-        await Task.Delay(2500);
-        AdminWelcomeModal.IsVisible = false;
+        if (_currentUser.IsAdmin)
+        {
+            AdminWelcomeModal.IsVisible = true;
+            await Task.Delay(2500);
+            AdminWelcomeModal.IsVisible = false;
+        }
+        else
+        {
+            PlayWelcomeSound();
+        }
+    }
+
+    private static void PlayWelcomeSound()
+    {
+        try
+        {
+            if (OperatingSystem.IsMacOS())
+            {
+                Process.Start(new ProcessStartInfo("afplay", "/System/Library/Sounds/Glass.aiff")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+            }
+            else
+            {
+                Console.Beep();
+            }
+        }
+        catch
+        {
+            // Ses çalınamazsa uygulamayı kesintiye uğratma
+        }
     }
 
     private void CloseAdminModal_Click(object? sender, RoutedEventArgs e)

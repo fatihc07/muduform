@@ -3,6 +3,7 @@
 ## [v1.3.0] - 2026-12-11
 ### Eklenenler
 - Admin girişi yapıldığında **Admin Hoşgeldin!** modalı açılır ve 2.5 saniye sonra otomatik kapanır (isteğe bağlı Tamam butonuyla da kapatılabilir).
+- Standart kullanıcı girişi yapıldığında hoşgeldin bildirim sesi çalar.
 
 ## [v1.2.0] - 2026-12-11
 ### Eklenenler

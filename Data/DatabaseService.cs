@@ -26,6 +26,13 @@ public class DatabaseService
 
         var cmd = conn.CreateCommand();
         cmd.CommandText = @"
+            CREATE TABLE IF NOT EXISTS Users (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Username TEXT NOT NULL UNIQUE,
+                Password TEXT NOT NULL,
+                Role INTEGER NOT NULL,
+                ProfileImagePath TEXT
+            );
             CREATE TABLE IF NOT EXISTS Topics (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Title TEXT NOT NULL UNIQUE,
@@ -43,6 +50,13 @@ public class DatabaseService
             );";
         cmd.ExecuteNonQuery();
 
+        // Varsayılan admin ve kullanıcı hesaplarını ekle
+        cmd.CommandText = "SELECT COUNT(*) FROM Users";
+        if (Convert.ToInt32(cmd.ExecuteScalar()) == 0)
+        {
+            SeedUsers(conn);
+        }
+
         // Başlangıç verisi yoksa örnek başlık ve entry'ler ekle
         cmd.CommandText = "SELECT COUNT(*) FROM Topics";
         var count = Convert.ToInt32(cmd.ExecuteScalar());
@@ -50,6 +64,135 @@ public class DatabaseService
         {
             SeedData(conn);
         }
+    }
+
+    private void SeedUsers(SqliteConnection conn)
+    {
+        var defaults = new[]
+        {
+            ("admin", "123", (int)UserRole.Admin),
+            ("kullanıcı", "123", (int)UserRole.User)
+        };
+
+        foreach (var (username, password, role) in defaults)
+        {
+            var cmd = conn.CreateCommand();
+            cmd.CommandText = "INSERT INTO Users (Username, Password, Role) VALUES ($u, $p, $r)";
+            cmd.Parameters.AddWithValue("$u", username);
+            cmd.Parameters.AddWithValue("$p", password);
+            cmd.Parameters.AddWithValue("$r", role);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    // Kullanıcı girişi doğrular
+    public User? Login(string username, string password)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Id, Username, Password, Role, ProfileImagePath FROM Users WHERE Username = $u AND Password = $p";
+        cmd.Parameters.AddWithValue("$u", username.Trim());
+        cmd.Parameters.AddWithValue("$p", password);
+
+        using var reader = cmd.ExecuteReader();
+        if (reader.Read())
+        {
+            return new User
+            {
+                Id = reader.GetInt32(0),
+                Username = reader.GetString(1),
+                Password = reader.GetString(2),
+                Role = (UserRole)reader.GetInt32(3),
+                ProfileImagePath = reader.IsDBNull(4) ? null : reader.GetString(4)
+            };
+        }
+        return null;
+    }
+
+    // Yeni standart kullanıcı kaydı oluşturur
+    public (bool Success, string Message) Register(string username, string password)
+    {
+        var cleanUser = username.Trim();
+        if (string.IsNullOrWhiteSpace(cleanUser) || string.IsNullOrWhiteSpace(password))
+            return (false, "Kullanıcı adı ve şifre boş olamaz.");
+
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        var check = conn.CreateCommand();
+        check.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = $u";
+        check.Parameters.AddWithValue("$u", cleanUser);
+        if (Convert.ToInt32(check.ExecuteScalar()) > 0)
+            return (false, "Bu kullanıcı adı zaten alınmış.");
+
+        var cmd = conn.CreateCommand();
+        cmd.CommandText = "INSERT INTO Users (Username, Password, Role) VALUES ($u, $p, $r)";
+        cmd.Parameters.AddWithValue("$u", cleanUser);
+        cmd.Parameters.AddWithValue("$p", password);
+        cmd.Parameters.AddWithValue("$r", (int)UserRole.User);
+        cmd.ExecuteNonQuery();
+        return (true, "Kayıt başarılı! Şimdi giriş yapabilirsiniz.");
+    }
+
+    // Kullanıcının şifresini günceller
+    public void UpdatePassword(int userId, string newPassword)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Users SET Password = $p WHERE Id = $id";
+        cmd.Parameters.AddWithValue("$p", newPassword);
+        cmd.Parameters.AddWithValue("$id", userId);
+        cmd.ExecuteNonQuery();
+    }
+
+    // Kullanıcının profil fotoğrafı yolunu günceller
+    public void UpdateProfileImage(int userId, string imagePath)
+    {
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Users SET ProfileImagePath = $img WHERE Id = $id";
+        cmd.Parameters.AddWithValue("$img", imagePath);
+        cmd.Parameters.AddWithValue("$id", userId);
+        cmd.ExecuteNonQuery();
+    }
+
+    // Profil sayfası için belirli bir yazarın tüm entry'lerini getirir
+    public List<(string TopicTitle, Entry Entry)> GetEntriesByAuthor(string username)
+    {
+        var list = new List<(string, Entry)>();
+        using var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+
+        var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+            SELECT t.Title, e.Id, e.TopicId, e.Content, e.AuthorName, e.AuthorRole, e.Likes, e.CreatedAt
+            FROM Entries e
+            INNER JOIN Topics t ON e.TopicId = t.Id
+            WHERE e.AuthorName = $author
+            ORDER BY e.Id DESC";
+        cmd.Parameters.AddWithValue("$author", username);
+
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            list.Add((reader.GetString(0), new Entry
+            {
+                Id = reader.GetInt32(1),
+                TopicId = reader.GetInt32(2),
+                Content = reader.GetString(3),
+                AuthorName = reader.GetString(4),
+                AuthorRole = (UserRole)reader.GetInt32(5),
+                Likes = reader.GetInt32(6),
+                CreatedAt = DateTime.Parse(reader.GetString(7))
+            }));
+        }
+        return list;
     }
 
     private void SeedData(SqliteConnection conn)

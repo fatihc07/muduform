@@ -1,9 +1,12 @@
 using System;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 using EksiSozlukApp.Data;
 using EksiSozlukApp.Models;
 
@@ -13,28 +16,40 @@ public partial class MainWindow : Window
 {
     private readonly DatabaseService _db = new();
     private Topic? _selectedTopic;
+    private User _currentUser;
 
-    // Varsayılan aktif kullanıcı (Admin ve Yazar arasında geçiş yapılabilir)
-    private User _currentUser = new()
-    {
-        Id = 1,
-        Username = "admin_can",
-        Role = UserRole.Admin
-    };
+    public MainWindow() : this(new User { Id = 1, Username = "admin", Role = UserRole.Admin }) { }
 
-    public MainWindow()
+    public MainWindow(User user)
     {
+        _currentUser = user;
         InitializeComponent();
         UpdateUserHeader();
         LoadTopics();
     }
 
-    // Üst bardaki kullanıcı adı ve rozet rengini günceller
+    // Üst bardaki kullanıcı adı, rozet ve profil fotoğrafını günceller
     private void UpdateUserHeader()
     {
         ActiveUserText.Text = _currentUser.Username;
         UserBadgeText.Text = _currentUser.BadgeText;
         UserBadgeBorder.Background = Brush.Parse(_currentUser.BadgeColor);
+        LoadAvatar();
+    }
+
+    private void LoadAvatar()
+    {
+        if (!string.IsNullOrEmpty(_currentUser.ProfileImagePath) && File.Exists(_currentUser.ProfileImagePath))
+        {
+            var bmp = new Bitmap(_currentUser.ProfileImagePath);
+            HeaderAvatarImage.Source = bmp;
+            ProfileAvatarImage.Source = bmp;
+        }
+        else
+        {
+            HeaderAvatarImage.Source = null;
+            ProfileAvatarImage.Source = null;
+        }
     }
 
     // Sağ paneldeki başlık listesini ve istatistikleri yükler
@@ -92,6 +107,8 @@ public partial class MainWindow : Window
     // Seçilen başlığın entry'lerini orta panelde listeler
     private void SelectTopic(Topic topic)
     {
+        AgendaView.IsVisible = true;
+        ProfileView.IsVisible = false;
         _selectedTopic = topic;
         NewTopicBox.IsVisible = false;
         SelectedTopicTitle.Text = topic.Title;
@@ -221,31 +238,113 @@ public partial class MainWindow : Window
 
     private void NavAgenda_Click(object? sender, RoutedEventArgs e)
     {
+        AgendaView.IsVisible = true;
+        ProfileView.IsVisible = false;
         NewTopicBox.IsVisible = false;
         LoadTopics(SearchBox.Text ?? "");
     }
 
     private void NavNewTopic_Click(object? sender, RoutedEventArgs e)
     {
+        AgendaView.IsVisible = true;
+        ProfileView.IsVisible = false;
         NewTopicBox.IsVisible = true;
         NewTopicBox.Focus();
     }
 
-    // Admin ve Standart Yazar rozetleri arasında hızlı geçiş sağlar
-    private void NavSwitchRole_Click(object? sender, RoutedEventArgs e)
+    private void NavProfile_Click(object? sender, RoutedEventArgs e)
     {
-        if (_currentUser.IsAdmin)
+        AgendaView.IsVisible = false;
+        ProfileView.IsVisible = true;
+        LoadProfileView();
+    }
+
+    private void NavLogout_Click(object? sender, RoutedEventArgs e)
+    {
+        new LoginWindow().Show();
+        Close();
+    }
+
+    // Profil sayfasını ve kullanıcının geçmiş entry'lerini yükler
+    private void LoadProfileView()
+    {
+        ProfileUsernameText.Text = _currentUser.Username;
+        ProfileBadgeText.Text = _currentUser.BadgeText;
+        ProfileBadgeBorder.Background = Brush.Parse(_currentUser.BadgeColor);
+        PasswordStatusLabel.Text = "";
+        LoadAvatar();
+
+        var myEntries = _db.GetEntriesByAuthor(_currentUser.Username);
+        ProfileEntryCountText.Text = $"Toplam {myEntries.Count} entry";
+        ProfileEntriesPanel.Children.Clear();
+
+        foreach (var (topicTitle, entry) in myEntries)
         {
-            _currentUser = new User { Id = 2, Username = "yazilimci_ali", Role = UserRole.User };
+            var card = new Border
+            {
+                Background = Brush.Parse("#252452"),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(12)
+            };
+            var stack = new StackPanel { Spacing = 6 };
+            stack.Children.Add(new TextBlock
+            {
+                Text = topicTitle,
+                Foreground = Brush.Parse("#4AD991"),
+                FontSize = 13,
+                FontWeight = FontWeight.Bold
+            });
+            stack.Children.Add(new TextBlock
+            {
+                Text = entry.Content,
+                Foreground = Brushes.White,
+                FontSize = 13,
+                TextWrapping = TextWrapping.Wrap
+            });
+            stack.Children.Add(new TextBlock
+            {
+                Text = $"{entry.FormattedDate}  •  ▲ {entry.Likes}",
+                Foreground = Brush.Parse("#A0A0C0"),
+                FontSize = 11
+            });
+            card.Child = stack;
+            ProfileEntriesPanel.Children.Add(card);
         }
-        else
+    }
+
+    private async void PickProfileImage_Click(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            _currentUser = new User { Id = 1, Username = "admin_can", Role = UserRole.Admin };
+            Title = "Profil Fotoğrafı Seç",
+            AllowMultiple = false,
+            FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }
+        });
+
+        if (files.Count > 0)
+        {
+            var path = files[0].Path.LocalPath;
+            _currentUser.ProfileImagePath = path;
+            _db.UpdateProfileImage(_currentUser.Id, path);
+            LoadAvatar();
+        }
+    }
+
+    private void UpdatePassword_Click(object? sender, RoutedEventArgs e)
+    {
+        var newPass = NewPasswordBox.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(newPass))
+        {
+            PasswordStatusLabel.Foreground = Brush.Parse("#FF6B81");
+            PasswordStatusLabel.Text = "Şifre boş olamaz.";
+            return;
         }
 
-        UpdateUserHeader();
-        if (_selectedTopic != null) SelectTopic(_selectedTopic);
-        StatusLabel.Text = $"Rol değiştirildi: {_currentUser.BadgeText}";
+        _db.UpdatePassword(_currentUser.Id, newPass);
+        _currentUser.Password = newPass;
+        NewPasswordBox.Text = string.Empty;
+        PasswordStatusLabel.Foreground = Brush.Parse("#4AD991");
+        PasswordStatusLabel.Text = "Şifre güncellendi.";
     }
 
     private void SubmitEntry_Click(object? sender, RoutedEventArgs e)
@@ -257,13 +356,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Yeni başlık kutusu açıksa önce başlığı oluştur/al
+        // Yeni başlık kutusu açıksa önce başlığı oluştur/al ve arama filtresini temizle
         if (NewTopicBox.IsVisible && !string.IsNullOrWhiteSpace(NewTopicBox.Text))
         {
             var newId = _db.CreateOrGetTopic(NewTopicBox.Text);
             _selectedTopic = new Topic { Id = newId, Title = NewTopicBox.Text.Trim().ToLowerInvariant() };
             NewTopicBox.Text = string.Empty;
             NewTopicBox.IsVisible = false;
+            SearchBox.Text = string.Empty;
         }
 
         if (_selectedTopic == null)
@@ -275,7 +375,7 @@ public partial class MainWindow : Window
         _db.AddEntry(_selectedTopic.Id, content, _currentUser);
         EntryInputBox.Text = string.Empty;
         StatusLabel.Text = "Entry eklendi.";
-        SelectTopic(_selectedTopic);
         LoadTopics(SearchBox.Text ?? "");
+        SelectTopic(_selectedTopic);
     }
 }

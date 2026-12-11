@@ -86,3 +86,4 @@
 /Users/fc07/Desktop/ders12/obj/Debug/net9.0/EksiSozl.0050DAF2.Up2Date
 /Users/fc07/Desktop/ders12/obj/Debug/net9.0/EksiSozlukApp.genruntimeconfig.cache
 /Users/fc07/Desktop/ders12/obj/Debug/net9.0/ref/EksiSozlukApp.dll
+/Users/fc07/Desktop/ders12/obj/Debug/net9.0/EksiSozlukApp.sourcelink.json

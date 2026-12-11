@@ -1,0 +1,36 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu Çek
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: .NET 9 Kurulumu
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Derle ve Yayınla
+        run: dotnet publish EksiSozlukApp.csproj -c Release -o ./publish
+
+      - name: Paketle
+        run: zip -r EksiSozlukApp-${{ github.ref_name }}.zip ./publish
+
+      - name: GitHub Release Yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          files: EksiSozlukApp-${{ github.ref_name }}.zip
+          generate_release_notes: true
+          body_path: CHANGELOG.md

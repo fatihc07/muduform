@@ -43,16 +43,27 @@
     </Grid>
 
     <!-- SOL MENÜ (Sidebar) -->
-    <Grid Grid.Row="1" Grid.Column="0" RowDefinitions="*,Auto" Margin="0,0,16,0">
-      <StackPanel Spacing="6">
+    <Grid Grid.Row="1" Grid.Column="0" RowDefinitions="Auto,*,Auto" Margin="0,0,16,0">
+      <StackPanel Grid.Row="0" Spacing="6">
         <Button Classes="nav" Content="📋  Gündem" Click="NavAgenda_Click" />
-        <Button Classes="nav" Content="➕  Yeni Başlık Aç" Click="NavNewTopic_Click" />
+        <Button x:Name="NewTopicNavButton" Classes="nav" Content="➕  Yeni Başlık Aç" Click="NavNewTopic_Click" />
         <Button Classes="nav" Content="👤  Profilim" Click="NavProfile_Click" />
         <Button Classes="nav" Content="🚪  Çıkış Yap" Click="NavLogout_Click" />
       </StackPanel>
 
+      <!-- Sol Panel Başlık Listesi -->
+      <Border Grid.Row="1" Background="#1D1C42" CornerRadius="16" Padding="12" Margin="0,12,0,0">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Grid.Row="0" Text="Başlıklar" FontSize="13" FontWeight="Bold"
+                     Foreground="White" Margin="4,0,0,8" />
+          <ScrollViewer Grid.Row="1">
+            <StackPanel x:Name="LeftTopicsPanel" Spacing="4" />
+          </ScrollViewer>
+        </Grid>
+      </Border>
+
       <!-- Sol Alt Bilgi Kartı (Referans tasarımdaki alt kart) -->
-      <Border Grid.Row="1" Background="#1D1C42" CornerRadius="16" Padding="16" Margin="0,12,0,0">
+      <Border Grid.Row="2" Background="#1D1C42" CornerRadius="16" Padding="16" Margin="0,12,0,0">
         <StackPanel Spacing="8">
           <TextBlock Text="Sözlük Kuralları" FontSize="14" FontWeight="Bold" Foreground="White" />
           <TextBlock Text="Admin rozeti entry silebilir. Yazar rozeti entry ekler, şükela verir ve profilini yönetir."

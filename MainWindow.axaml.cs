@@ -28,12 +28,13 @@ public partial class MainWindow : Window
         LoadTopics();
     }
 
-    // Üst bardaki kullanıcı adı, rozet ve profil fotoğrafını günceller
+    // Üst bardaki kullanıcı adı, rozet, profil fotoğrafı ve admin buton görünürlüğünü günceller
     private void UpdateUserHeader()
     {
         ActiveUserText.Text = _currentUser.Username;
         UserBadgeText.Text = _currentUser.BadgeText;
         UserBadgeBorder.Background = Brush.Parse(_currentUser.BadgeColor);
+        NewTopicNavButton.IsVisible = _currentUser.IsAdmin;
         LoadAvatar();
     }
 
@@ -52,45 +53,17 @@ public partial class MainWindow : Window
         }
     }
 
-    // Sağ paneldeki başlık listesini ve istatistikleri yükler
+    // Sol ve sağ paneldeki başlık listelerini ve istatistikleri yükler
     private void LoadTopics(string search = "")
     {
         TopicsPanel.Children.Clear();
+        LeftTopicsPanel.Children.Clear();
         var topics = _db.GetTopics(search);
 
         foreach (var topic in topics)
         {
-            var btn = new Button
-            {
-                Background = _selectedTopic?.Id == topic.Id ? Brush.Parse("#252452") : Brushes.Transparent,
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(10, 8),
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch
-            };
-
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            row.Children.Add(new TextBlock
-            {
-                Text = topic.Title,
-                Foreground = Brushes.White,
-                FontSize = 13,
-                TextTrimming = TextTrimming.CharacterEllipsis
-            });
-
-            var countText = new TextBlock
-            {
-                Text = topic.EntryCount.ToString(),
-                Foreground = Brush.Parse("#4AD991"),
-                FontSize = 12,
-                FontWeight = FontWeight.Bold
-            };
-            Grid.SetColumn(countText, 1);
-            row.Children.Add(countText);
-
-            btn.Content = row;
-            btn.Click += (_, _) => SelectTopic(topic);
-            TopicsPanel.Children.Add(btn);
+            TopicsPanel.Children.Add(CreateTopicButton(topic));
+            LeftTopicsPanel.Children.Add(CreateTopicButton(topic));
         }
 
         // İlk açılışta otomatik olarak ilk başlığı seç
@@ -102,6 +75,41 @@ public partial class MainWindow : Window
         var (topicCount, entryCount) = _db.GetStats();
         StatTopicsText.Text = topicCount.ToString();
         StatEntriesText.Text = entryCount.ToString();
+    }
+
+    private Button CreateTopicButton(Topic topic)
+    {
+        var btn = new Button
+        {
+            Background = _selectedTopic?.Id == topic.Id ? Brush.Parse("#252452") : Brushes.Transparent,
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(10, 8),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        row.Children.Add(new TextBlock
+        {
+            Text = topic.Title,
+            Foreground = Brushes.White,
+            FontSize = 13,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+
+        var countText = new TextBlock
+        {
+            Text = topic.EntryCount.ToString(),
+            Foreground = Brush.Parse("#4AD991"),
+            FontSize = 12,
+            FontWeight = FontWeight.Bold
+        };
+        Grid.SetColumn(countText, 1);
+        row.Children.Add(countText);
+
+        btn.Content = row;
+        btn.Click += (_, _) => SelectTopic(topic);
+        return btn;
     }
 
     // Seçilen başlığın entry'lerini orta panelde listeler
@@ -246,6 +254,8 @@ public partial class MainWindow : Window
 
     private void NavNewTopic_Click(object? sender, RoutedEventArgs e)
     {
+        // Yalnızca Admin yeni başlık açabilir
+        if (!_currentUser.IsAdmin) return;
         AgendaView.IsVisible = true;
         ProfileView.IsVisible = false;
         NewTopicBox.IsVisible = true;
@@ -356,8 +366,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Yeni başlık kutusu açıksa önce başlığı oluştur/al ve arama filtresini temizle
-        if (NewTopicBox.IsVisible && !string.IsNullOrWhiteSpace(NewTopicBox.Text))
+        // Yeni başlık kutusu açıksa yalnızca Admin yeni başlık açabilir
+        if (_currentUser.IsAdmin && NewTopicBox.IsVisible && !string.IsNullOrWhiteSpace(NewTopicBox.Text))
         {
             var newId = _db.CreateOrGetTopic(NewTopicBox.Text);
             _selectedTopic = new Topic { Id = newId, Title = NewTopicBox.Text.Trim().ToLowerInvariant() };

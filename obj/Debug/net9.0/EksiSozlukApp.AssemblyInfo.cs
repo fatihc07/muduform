@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("EksiSozlukApp")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+45d09018689d5cfcd4e907cf2a9c7a9b08e916ed")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+989f03494e7a435a621270dfac4bf15de59cf9c8")]
 [assembly: System.Reflection.AssemblyProductAttribute("EksiSozlukApp")]
 [assembly: System.Reflection.AssemblyTitleAttribute("EksiSozlukApp")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

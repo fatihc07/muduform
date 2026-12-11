@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -26,6 +27,21 @@ public partial class MainWindow : Window
         InitializeComponent();
         UpdateUserHeader();
         LoadTopics();
+        Opened += async (_, _) => await ShowAdminWelcomeIfNeeded();
+    }
+
+    // Admin girişinde hoşgeldin modalını açar ve 2.5 saniye sonra otomatik kapatır
+    private async Task ShowAdminWelcomeIfNeeded()
+    {
+        if (!_currentUser.IsAdmin) return;
+        AdminWelcomeModal.IsVisible = true;
+        await Task.Delay(2500);
+        AdminWelcomeModal.IsVisible = false;
+    }
+
+    private void CloseAdminModal_Click(object? sender, RoutedEventArgs e)
+    {
+        AdminWelcomeModal.IsVisible = false;
     }
 
     // Üst bardaki kullanıcı adı, rozet, profil fotoğrafı ve admin buton görünürlüğünü günceller

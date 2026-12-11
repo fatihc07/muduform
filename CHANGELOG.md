@@ -1,5 +1,16 @@
 # Sürüm Notları (Changelog)
 
+## [v1.3.0] - 2026-12-11
+### Eklenenler
+- Admin girişi yapıldığında **Admin Hoşgeldin!** modalı açılır ve 2.5 saniye sonra otomatik kapanır (isteğe bağlı Tamam butonuyla da kapatılabilir).
+
+## [v1.2.0] - 2026-12-11
+### Eklenenler
+- Sol menü altına **Başlıklar** paneli (`LeftTopicsPanel`) eklendi; yeni açılan başlıklar hem sol hem sağ panelde anında listelenir.
+
+### Güvenlik & Yetkilendirme
+- **Yeni Başlık Aç** yetkisi yalnızca `ADMIN` rolüne sınırlandırıldı; standart yazarlar için buton gizlendi ve kod tarafında engellendi.
+
 ## [v1.1.0] - 2026-12-11
 ### Eklenenler
 - Giriş (Login) ve Kayıt (Register) ekranları (`admin / 123`, `kullanıcı / 123`).
